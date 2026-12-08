@@ -6,7 +6,7 @@
 #   options: --local uses local account context; --no-dump is an inert compatibility flag
 #            -o DIR creates a NEW private output directory; --dry-run prints commands only
 #            --report FILE.html writes a private, readable HTML report
-# Read-only directory/GPP credential checks are performed for domain accounts. No secret reuse, remote execution or dumping.
+# Directory/GPP credential reads use the supplied domain account. NetExec may also save credentials in its local database. No secret reuse or remote execution.
 set -uo pipefail
 umask 077
 TOOL=adhigh

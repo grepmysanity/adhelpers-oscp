@@ -27,4 +27,12 @@ Use only target IPs and credentials in your authorized scope. Supply the target 
 
 `hostgen -n` is a dry run for file changes, but it still queries the supplied hosts. A normal `hostgen` run appends discovered names to `/etc/hosts`; `hostgen -c IP` removes entries with that IP after making a backup. Set `HOSTGEN_DNS_SERVER` when the system resolver cannot reach the assigned DNS server.
 
+## Exam use
+
+These are static scripts with no AI service or chatbot connection. OffSec prohibits using AI chatbots and LLMs during the OSCP+ exam and report phase. Do not use an AI assistant to run, interpret, or revise them during those phases. The scripts do not obtain proof files or produce the required interactive-shell screenshots. Follow the current Exam Guide for proof and documentation requirements.
+
+The scripts default to the supplied DC and explicitly listed IPs. `adlow` limits Certipy to directory-only discovery on that DC; it does not inspect CA web services. BloodHound uses DC-only collection unless `-C` supplies an allowlist of assigned computer FQDNs, and automatic Global Catalog selection is disabled. Check the Exam Control Panel scope and the behavior of installed tool versions before running them.
+
+NetExec modules can save retrieved credentials in NetExec's own local database in addition to these scripts' private evidence directory. Review both locations before sharing or deleting any output.
+
 Check the current exam rules and your authorization before using these scripts. Tool availability, output formats, and target behavior vary across systems, so review the evidence and any failed steps rather than treating an empty result as proof that nothing exists.

@@ -14,7 +14,7 @@
 #            --dry-run            print the commands, run nothing
 # Review current exam rules and target scope before use:
 #   * Enumeration and credential-VALIDATION only. No automatic exploitation, no spoofing/poisoning/relay.
-#   * Read-only LAPS, gMSA and GPP secret checks use the supplied account on the assigned DC. Results stay in private evidence.
+#   * LAPS, gMSA and GPP reads use the supplied account on the assigned DC. NetExec may also save credentials in its local database.
 #     It calls no exploit module; pre2k was removed because it tries guessed logons.
 #   * Roasting (AS-REP/Kerberoast) and RID cycling are standard enumeration; kerbrute uses --safe.
 #   * Exploitation (psexec, cert abuse, DCSync) is PRINTED as the next step, never executed here.
@@ -91,7 +91,7 @@ info "output: $OUT"
 # lesson: roasting/certipy that "never ran" was a tool that was not installed). Say so loudly up front.
 for pair in \
 	'kerbrute|safe Kerberos username validation (step 15)|get the static binary: github.com/ropnop/kerbrute' \
-	'certipy-ad|AD CS escalation paths — ESC1/ESC8 (step 50)|pipx install certipy-ad' \
+	'certipy-ad|AD CS directory and template review (step 50)|pipx install certipy-ad' \
 	'bloodhound-ce-python|BloodHound attack-path collection (step 60)|pipx install bloodhound-ce' \
 	'ntpdate|Kerberos clock-skew detection (preflight)|sudo apt install ntpdate'; do
 	t=${pair%%|*}; rest=${pair#*|}; why=${rest%%|*}; fix=${rest#*|}
@@ -112,7 +112,7 @@ expect 00_dc_banner.txt 'domain:' "the DC did not answer SMB; wrong IP, firewall
 	else
 		note "DC hostname absent from SMB banner or dry-run output" "verify the real DC FQDN and DNS before Kerberos or BloodHound"
 	fi
-	[ "$SIGN" = "signing:False" ] && note "SMB signing not required on the DC" "NTLM relay to it is possible if you can capture authentication (exam: no poisoning/spoofing)"
+	[ "$SIGN" = "signing:False" ] && note "SMB signing not required on the DC" "Review the impact within current exam rules; do not use spoofing or poisoning"
 }
 KDC="${KDC:-$DC}"
 if command -v ntpdate >/dev/null 2>&1; then
@@ -223,10 +223,10 @@ if [ ${#AUTH[@]} -gt 0 ]; then
 	DNSN=$(grep -cE '([0-9]{1,3}\.){3}[0-9]{1,3}' "$OUT/4c_dns.txt" 2>/dev/null || :); DNSN=${DNSN:-0}; [ "$DNSN" -gt 0 ] && note "DNS records readable: $DNSN entries (4c_dns.txt)" "compare discovered names/IPs with the panel; do not contact a host until it is confirmed in scope"
 
 	if command -v certipy-ad >/dev/null 2>&1; then
-		hdr "AD CS — vulnerable templates (ESC1/ESC8 are DA paths)"
-		if [ -n "$HASH" ]; then run 50_certipy.txt certipy-ad find -u "$USER_@$DOM" -hashes "$HASH" -dc-ip "$DC" -vulnerable -stdout
-		else run 50_certipy.txt certipy-ad find -u "$USER_@$DOM" -p "$PASS" -dc-ip "$DC" -vulnerable -stdout; fi
-		if grep -qE 'ESC[0-9]+' "$OUT/50_certipy.txt"; then crit "AD CS: $(grep -oE 'ESC[0-9]+' "$OUT/50_certipy.txt" | sort -u | tr '\n' ' ')vulnerable template(s)/CA — see 50_certipy.txt" "ESC1: certipy-ad req -u $USER_@$DOM -p '***' -ca <CA> -target <ca-host> -template <TEMPLATE> -upn administrator@$DOM ; then certipy-ad auth -pfx administrator.pfx -dc-ip $DC"
+		hdr "AD CS — directory-only template review on the assigned DC"
+		if [ -n "$HASH" ]; then run 50_certipy.txt certipy-ad find -u "$USER_@$DOM" -hashes "$HASH" -dc-ip "$DC" -dc-only -vulnerable -stdout
+		else run 50_certipy.txt certipy-ad find -u "$USER_@$DOM" -p "$PASS" -dc-ip "$DC" -dc-only -vulnerable -stdout; fi
+		if grep -qE 'ESC[0-9]+' "$OUT/50_certipy.txt"; then crit "AD CS: $(grep -oE 'ESC[0-9]+' "$OUT/50_certipy.txt" | sort -u | tr '\n' ' ')finding(s) in directory data — see 50_certipy.txt" "Verify the specific finding, account rights and CA host scope before any manual action"
 		elif grep -qiE 'Certificate Authorities|Found [1-9]' "$OUT/50_certipy.txt"; then ok "AD CS data returned; no vulnerability label verified"
 		else expect 50_certipy.txt 'Certificate|Found' "certipy returned nothing: no AD CS, or the realm/clock is wrong"; fi
 	fi
@@ -234,8 +234,8 @@ if [ ${#AUTH[@]} -gt 0 ]; then
 	hdr "BLOODHOUND — DC-only by default; All requires assigned FQDN allowlist"
 	if command -v bloodhound-ce-python >/dev/null 2>&1; then
 		BHARGS=(-c DCOnly); [ -n "$CFILE" ] && BHARGS=(-c All --computerfile "$CFILE")
-		( cd "$OUT" && if [ -n "$HASH" ]; then run 60_bloodhound.txt bloodhound-ce-python -d "$DOM" -u "$USER_" --hashes ":$HASH" -dc "$KDC" -ns "$DC" "${BHARGS[@]}" -op "bh-$RUN_ID" --zip
-		  else run 60_bloodhound.txt bloodhound-ce-python -d "$DOM" -u "$USER_" -p "$PASS" -dc "$KDC" -ns "$DC" "${BHARGS[@]}" -op "bh-$RUN_ID" --zip; fi )
+		( cd "$OUT" && if [ -n "$HASH" ]; then run 60_bloodhound.txt bloodhound-ce-python -d "$DOM" -u "$USER_" --hashes ":$HASH" -dc "$KDC" -ns "$DC" --disable-autogc "${BHARGS[@]}" -op "bh-$RUN_ID" --zip
+		  else run 60_bloodhound.txt bloodhound-ce-python -d "$DOM" -u "$USER_" -p "$PASS" -dc "$KDC" -ns "$DC" --disable-autogc "${BHARGS[@]}" -op "bh-$RUN_ID" --zip; fi )
 		Z=$(ls -t "$OUT"/*bloodhound*.zip 2>/dev/null | head -1)
 		if [ -n "$Z" ]; then ok "BloodHound data: $Z" ; note "Import $Z into your BloodHound CE instance. An empty path query is inconclusive: verify collection, import, and query scope, then test independent credential and service leads" "Review your BloodHound CE setup and query guidance"
 		else expect 60_bloodhound.txt 'Done in|Found' "collector produced no zip: KDC name ($KDC) wrong? DNS (-ns $DC) wrong? clock?"; fi
