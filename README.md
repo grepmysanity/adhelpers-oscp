@@ -1,6 +1,6 @@
 # OSCP AD helper scripts
 
-Copy this whole folder to a Linux host and run the scripts from any working directory. Keep `adcommon.sh` and `adreport.py` beside `adlow` and `adhigh`; both scripts load them by their own path. No target IP, domain, username, password, or hash is bundled.
+Copy this whole folder to a Linux host and run the scripts from any working directory. Keep `adcommon.sh` and `adreport.py` beside `adlow` and `adhigh`; both scripts load them by their own path. 
 
 ## Requirements
 
@@ -10,7 +10,7 @@ Copy this whole folder to a Linux host and run the scripts from any working dire
 - `hostgen`: NetExec for SMB discovery; OpenLDAP `ldapsearch` and `dig` provide fallback discovery. At least one discovery method must return a usable name. Writing `/etc/hosts` requires root or `sudo`.
 - Optional `adlow` steps use `kerbrute`, `certipy-ad`, `bloodhound-ce-python`, and `ntpdate`. Missing optional tools are reported and their steps are skipped.
 
-Executable permissions are already set on `adlow`, `adhigh`, and `hostgen`. If your transfer method removes them, run `chmod +x adlow adhigh hostgen` in this folder.
+Run `chmod +x adlow adhigh hostgen` in this folder.
 
 ## Examples
 
@@ -29,10 +29,6 @@ Use only target IPs and credentials in your authorized scope. Supply the target 
 
 ## Exam use
 
-These are static scripts with no AI service or chatbot connection. OffSec prohibits using AI chatbots and LLMs during the OSCP+ exam and report phase. Do not use an AI assistant to run, interpret, or revise them during those phases. The scripts do not obtain proof files or produce the required interactive-shell screenshots. Follow the current Exam Guide for proof and documentation requirements.
-
-The scripts default to the supplied DC and explicitly listed IPs. `adlow` limits Certipy to directory-only discovery on that DC; it does not inspect CA web services. BloodHound uses DC-only collection unless `-C` supplies an allowlist of assigned computer FQDNs, and automatic Global Catalog selection is disabled. Check the Exam Control Panel scope and the behavior of installed tool versions before running them.
-
-NetExec modules can save retrieved credentials in NetExec's own local database in addition to these scripts' private evidence directory. Review both locations before sharing or deleting any output.
+The scripts default to the supplied DC and explicitly listed IPs. `adlow` limits Certipy to directory-only discovery on that DC; it does not inspect CA web services. BloodHound uses DC-only collection unless `-C` supplies an allowlist of assigned computer FQDNs, and automatic Global Catalog selection is disabled.
 
 Check the current exam rules and your authorization before using these scripts. Tool availability, output formats, and target behavior vary across systems, so review the evidence and any failed steps rather than treating an empty result as proof that nothing exists.
